@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zavx Tripper — Midnight Ragdoll Arcade</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #07030e;
+      --bg-panel: #0f071d;
+      --bg-card: #160b29;
+      --accent-purple: #9d4edd;
+      --accent-glow: #c77dff;
+      --accent-pink: #ff4d9e;
+      --accent-gold: #ffd166;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-void);
+      color: #f3e8ff;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Midnight Neon Glows */
+    .neon-border {
+      border: 1px solid rgba(157, 78, 221, 0.35);
+      box-shadow: 0 0 20px rgba(157, 78, 221, 0.12), inset 0 0 12px rgba(157, 78, 221, 0.08);
+    }
+
+    .neon-text {
+      text-shadow: 0 0 12px rgba(199, 125, 255, 0.75), 0 0 28px rgba(157, 78, 221, 0.45);
+    }
+
+    /* Tactile Main Trip Button */
+    .trip-btn {
+      background: linear-gradient(135deg, #7b2cbf 0%, #9d4edd 50%, #c77dff 100%);
+      box-shadow: 0 6px 0 #3c096c, 0 0 30px rgba(157, 78, 221, 0.65);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+    }
+
+    .trip-btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow: 0 6px 0 #3c096c, 0 0 42px rgba(199, 125, 255, 0.85);
+    }
+
+    .trip-btn:active:not(:disabled),
+    .trip-btn.pressed {
+      transform: translateY(5px);
+      box-shadow: 0 1px 0 #3c096c, 0 0 18px rgba(199, 125, 255, 0.9);
+    }
+
+    .trip-btn:disabled {
+      background: linear-gradient(135deg, #24143a 0%, #321c52 100%);
+      box-shadow: 0 4px 0 #140a24;
+      color: #7c6899;
+      cursor: not-allowed;
+    }
+
+    .trip-btn.charging {
+      background: linear-gradient(135deg, #9d4edd 0%, #e0aaff 50%, #fde047 100%);
+      color: #120424;
+      box-shadow: 0 3px 0 #3c096c, 0 0 48px rgba(253, 224, 71, 0.85);
+    }
+
+    /* Custom Scrollbar for Upgrade Drawer */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0516;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4a1d7a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #7b2cbf;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.96); opacity: 0.7; }
+      50% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(0.96); opacity: 0.7; }
+    }
+
+    .pulse-aura {
+      animation: pulseRing 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#07030e] text-purple-50">
+
+  <!-- TOP NAVIGATION & LIVE HUD -->
+  <header class="w-full bg-[#0c0518]/95 border-b border-purple-500/25 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 backdrop-blur-md">
+    <!-- Brand Logo -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-600 to-fuchsia-600 flex items-center justify-center shadow-[0_0_16px_rgba(157,78,221,0.7)]">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-black tracking-wider uppercase text-white neon-text">ZAVX TRIPPER</h1>
+          <span class="hidden sm:inline-block text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-purple-950 border border-purple-500/40 text-purple-300">RAGDOLL v2.4</span>
+        </div>
+        <p class="text-[11px] text-purple-300/70 hidden sm:block">Midnight Physics Launch &amp; Combo Arcade</p>
+      </div>
+    </div>
+
+    <!-- Mode Switcher (Endless 1P vs 1P + CPU Rival) -->
+    <div class="flex items-center bg-[#150929] p-1 rounded-xl border border-purple-500/30">
+      <button id="modeEndlessBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-purple-600 text-white shadow-[0_0_12px_rgba(157,78,221,0.6)]">
+        1P Endless
+      </button>
+      <button id="modeCpuBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-purple-300 hover:text-white">
+        1P vs CPU Rival
+      </button>
+    </div>
+
+    <!-- Stats & Utility Controls -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Zavx Cash -->
+      <div class="px-3 py-1.5 rounded-xl bg-[#160b29] border border-amber-400/30 flex items-center gap-1.5 shadow-[0_0_14px_rgba(255,209,102,0.12)]">
+        <span class="text-amber-400 font-black text-sm">$</span>
+        <span id="hudCash" class="font-mono-tech font-extrabold text-sm sm:text-base text-amber-300">0</span>
+      </div>
+
+      <!-- Best Launch Distance -->
+      <div class="hidden md:flex px-3 py-1.5 rounded-xl bg-[#160b29] border border-purple-500/30 items-center gap-1.5">
+        <span class="text-[11px] uppercase text-purple-400 font-bold">Best:</span>
+        <span id="hudBestDist" class="font-mono-tech font-extrabold text-sm text-purple-200">0.0m</span>
+      </div>
+
+      <!-- Sound Toggle -->
+      <button id="muteBtn" title="Toggle Web Audio Synth" class="p-2 rounded-xl bg-[#160b29] border border-purple-500/30 text-purple-200 hover:bg-purple-900/40 transition">
+        <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+        </svg>
+        <svg id="soundOffIcon" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+        </svg>
+      </button>
+
+      <!-- Secret Owner Admin Key Button -->
+      <button id="adminOpenBtn" title="Owner Terminal" class="p-2 rounded-xl bg-[#160b29] border border-purple-500/30 text-purple-400 hover:text-purple-200 hover:bg-purple-900/40 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- CPU RIVAL LIVE BANNER (Visible only in 1P vs CPU Mode) -->
+  <div id="cpuRivalBar" class="hidden w-full bg-[#120724] border-b border-fuchsia-500/30 px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 z-10">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="text-xs font-black uppercase tracking-wider text-fuchsia-400">60s Rival Sprint</span>
+      <select id="cpuDifficulty" class="bg-[#1e0d3b] text-xs font-bold text-purple-100 border border-purple-500/40 rounded-lg px-2 py-1 focus:outline-none">
+        <option value="rookie">CPU: Rookie Bot</option>
+        <option value="nightowl" selected>CPU: Night Owl</option>
+        <option value="zizou">CPU: Zizou AI (Pro)</option>
+      </select>
+      <button id="restartSprintBtn" class="px-2.5 py-1 rounded-lg bg-fuchsia-600/30 hover:bg-fuchsia-600/50 border border-fuchsia-400/40 text-xs font-bold text-fuchsia-200 transition">
+        Restart Sprint
+      </button>
+    </div>
+
+    <!-- Live Tug-of-War Progress Bar -->
+    <div class="flex-1 w-full max-w-xl flex items-center gap-3">
+      <div class="text-right min-w-[75px]">
+        <div class="text-[10px] uppercase text-purple-300 font-bold">You</div>
+        <div id="playerSprintScore" class="font-mono-tech text-xs font-extrabold text-cyan-300">0 pts</div>
+      </div>
+      <div class="flex-1 h-3 bg-[#080312] rounded-full overflow-hidden border border-purple-500/40 p-0.5 flex">
+        <div id="playerBarFill" class="h-full bg-gradient-to-r from-purple-500 to-cyan-400 rounded-l-full transition-all duration-200" style="width: 50%"></div>
+        <div id="cpuBarFill" class="h-full bg-gradient-to-r from-fuchsia-500 to-rose-500 rounded-r-full transition-all duration-200" style="width: 50%"></div>
+      </div>
+      <div class="text-left min-w-[75px]">
+        <div id="cpuNameLabel" class="text-[10px] uppercase text-fuchsia-300 font-bold">Night Owl</div>
+        <div id="cpuSprintScore" class="font-mono-tech text-xs font-extrabold text-rose-300">0 pts</div>
+      </div>
+    </div>
+
+    <div class="px-3 py-1 rounded-lg bg-[#1d0c38] border border-purple-500/40 font-mono-tech text-xs font-extrabold text-amber-300">
+      TIME: <span id="sprintTimer">60.0s</span>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE: CANVAS ARENA + UPGRADE SIDEBAR -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT / CENTER: GAMEPLAY CANVAS & ACTION CONTROLS -->
+    <section class="flex-1 flex flex-col relative min-h-[420px] lg:min-h-0">
+
+      <!-- Floating Top-Left Arena Readouts -->
+      <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2 pointer-events-none">
+        <div class="px-3 py-1.5 rounded-xl bg-[#0b0417]/85 border border-purple-500/35 backdrop-blur-sm">
+          <div class="text-[10px] uppercase tracking-wider text-purple-400 font-bold">Score</div>
+          <div id="hudScore" class="font-mono-tech text-base sm:text-lg font-black text-white">0</div>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-[#0b0417]/85 border border-purple-500/35 backdrop-blur-sm min-w-[92px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] uppercase tracking-wider text-purple-400 font-bold">Chain</span>
+            <span id="chainTimerText" class="hidden font-mono-tech text-[10px] font-black text-fuchsia-300">1.0s</span>
+          </div>
+          <div id="hudCombo" class="font-mono-tech text-base sm:text-lg font-black text-fuchsia-400">x1</div>
+          <!-- 1.0s Chain Countdown Bar -->
+          <div id="chainBarWrap" class="hidden w-full h-1.5 bg-[#1b0933] rounded-full overflow-hidden mt-1">
+            <div id="chainBarFill" class="h-full bg-gradient-to-r from-fuchsia-500 via-purple-400 to-cyan-300 transition-none" style="width: 100%"></div>
+          </div>
+        </div>
+        <div id="lastLaunchBadge" class="hidden px-3 py-1.5 rounded-xl bg-purple-950/90 border border-purple-400/50 backdrop-blur-sm">
+          <div class="text-[10px] uppercase tracking-wider text-purple-300 font-bold">Last Launch</div>
+          <div id="hudLastLaunch" class="font-mono-tech text-sm sm:text-base font-extrabold text-cyan-300">0.0m</div>
+        </div>
+      </div>
+
+      <!-- Active Effect Pills (Top-Right of Canvas) -->
+      <div id="activeEffectsHud" class="absolute top-3 right-3 z-10 flex flex-col items-end gap-1.5 pointer-events-none"></div>
+
+      <!-- Interactive Canvas Container -->
+      <div id="canvasWrapper" class="relative flex-1 w-full bg-[#07030e] overflow-hidden cursor-pointer">
+        <canvas id="gameCanvas"></canvas>
+      </div>
+
+      <!-- BOTTOM CONTROL DECK: POWER-UPS + TACTILE TRIP BUTTON -->
+      <div class="bg-[#0c0519] border-t border-purple-500/30 px-3 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 z-10">
+
+        <!-- Power-Up Energy Meter + 4 Active Power-Up Hotkey Buttons -->
+        <div class="flex flex-col gap-1.5 w-full sm:w-auto">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-300 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+              Power-Up Energy (Bigger Trips = Faster Fill!)
+            </span>
+            <span id="powerEnergyText" class="font-mono-tech text-[10px] font-black text-cyan-300">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#160b29] rounded-full overflow-hidden border border-purple-500/30">
+            <div id="powerEnergyFill" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-cyan-400 transition-all duration-150" style="width: 0%"></div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 w-full sm:w-auto mt-0.5">
+            <button id="pwShockwave" onclick="activatePowerup('shockwave')" class="group relative flex flex-col items-center justify-center p-2 rounded-xl bg-[#160b29] hover:bg-[#22103f] border border-purple-500/35 transition text-left">
+              <span class="absolute top-1 left-1.5 text-[9px] font-mono-tech text-purple-400 font-bold">[1]</span>
+              <span class="text-base sm:text-lg">⚡</span>
+              <span class="text-[10px] font-bold text-purple-100 truncate max-w-[68px]">Shockwave</span>
+              <span id="costShockwave" class="text-[10px] font-mono-tech text-amber-300 font-bold">$150</span>
+            </button>
+
+            <button id="pwBlackhole" onclick="activatePowerup('blackhole')" class="group relative flex flex-col items-center justify-center p-2 rounded-xl bg-[#160b29] hover:bg-[#22103f] border border-purple-500/35 transition text-left">
+              <span class="absolute top-1 left-1.5 text-[9px] font-mono-tech text-purple-400 font-bold">[2]</span>
+              <span class="text-base sm:text-lg">🌀</span>
+              <span class="text-[10px] font-bold text-purple-100 truncate max-w-[68px]">Black Hole</span>
+              <span id="costBlackhole" class="text-[10px] font-mono-tech text-amber-300 font-bold">$250</span>
+            </button>
+
+            <button id="pwZeroG" onclick="activatePowerup('zerog')" class="group relative flex flex-col items-center justify-center p-2 rounded-xl bg-[#160b29] hover:bg-[#22103f] border border-purple-500/35 transition text-left">
+              <span class="absolute top-1 left-1.5 text-[9px] font-mono-tech text-purple-400 font-bold">[3]</span>
+              <span class="text-base sm:text-lg">🪐</span>
+              <span class="text-[10px] font-bold text-purple-100 truncate max-w-[68px]">Zero-G</span>
+              <span id="costZeroG" class="text-[10px] font-mono-tech text-amber-300 font-bold">$200</span>
+            </button>
+
+            <button id="pwMegapunt" onclick="activatePowerup('megapunt')" class="group relative flex flex-col items-center justify-center p-2 rounded-xl bg-[#160b29] hover:bg-[#22103f] border border-purple-500/35 transition text-left">
+              <span class="absolute top-1 left-1.5 text-[9px] font-mono-tech text-purple-400 font-bold">[4]</span>
+              <span class="text-base sm:text-lg">🚀</span>
+              <span class="text-[10px] font-bold text-purple-100 truncate max-w-[68px]">Mega Punt</span>
+              <span id="costMegapunt" class="text-[10px] font-mono-tech text-amber-300 font-bold">$300</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- BIG TACTILE HOLD-TO-CHARGE TRIP TRIGGER BUTTON -->
+        <div class="flex flex-col items-center gap-1.5 w-full sm:w-auto">
+          <div class="w-full flex items-center justify-between px-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-300">Hold to Power Up Trip</span>
+            <span id="chargeMultLabel" class="font-mono-tech text-[11px] font-black text-amber-300">1.0x</span>
+          </div>
+          <div class="w-full h-2 bg-[#160b29] rounded-full overflow-hidden border border-purple-500/40">
+            <div id="chargeBarFill" class="h-full bg-gradient-to-r from-purple-500 via-fuchsia-400 to-amber-300 transition-none" style="width: 0%"></div>
+          </div>
+          <button id="tripBtn" class="trip-btn w-full sm:w-auto sm:min-w-[260px] py-3.5 px-8 rounded-2xl font-black text-lg sm:text-xl tracking-wider uppercase text-white flex items-center justify-center gap-3 cursor-pointer">
+            <span id="tripBtnText">HOLD / TRIP!</span>
+            <span class="text-xs font-mono-tech px-2 py-0.5 rounded-md bg-black/30 border border-white/20 text-purple-100">SPACE</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: PERMANENT UPGRADES & LEGEND -->
+    <aside class="w-full lg:w-[340px] bg-[#0b0417] border-t lg:border-t-0 lg:border-l border-purple-500/25 p-4 flex flex-col gap-4 overflow-y-auto max-h-[46vh] lg:max-h-[calc(100vh-58px)]">
+
+      <!-- Upgrades Header -->
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-black uppercase tracking-wider text-purple-200">Shin &amp; Physics Lab</h2>
+          <p class="text-[11px] text-purple-400">Upgrade power to launch ragdolls further</p>
+        </div>
+        <span class="text-[10px] font-mono-tech px-2 py-1 rounded-lg bg-purple-950/80 border border-purple-500/30 text-purple-300">MAX LV.10</span>
+      </div>
+
+      <!-- Upgrade Cards Container -->
+      <div id="upgradesList" class="flex flex-col gap-2.5"></div>
+
+      <!-- Pedestrian & Obstacle Field Guide -->
+      <div class="mt-auto pt-3 border-t border-purple-500/20">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-300 mb-2">Target Intel</h3>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="p-2 rounded-xl bg-[#140926] border border-purple-500/20">
+            <div class="font-bold text-purple-100 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-purple-400"></span> Walker
+            </div>
+            <p class="text-purple-400/80 text-[10px] mt-0.5">Standard target. Clean launch trajectory.</p>
+          </div>
+          <div class="p-2 rounded-xl bg-[#140926] border border-cyan-500/20">
+            <div class="font-bold text-cyan-200 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span> Speed Jogger
+            </div>
+            <p class="text-purple-400/80 text-[10px] mt-0.5">High speed = 1.6x horizontal fling.</p>
+          </div>
+          <div class="p-2 rounded-xl bg-[#140926] border border-rose-500/20">
+            <div class="font-bold text-rose-200 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span> Heavy Guard
+            </div>
+            <p class="text-purple-400/80 text-[10px] mt-0.5">Needs Force Lv.3+ to fly. Huge dominoes.</p>
+          </div>
+          <div class="p-2 rounded-xl bg-[#140926] border border-amber-400/25">
+            <div class="font-bold text-amber-200 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span> Golden VIP
+            </div>
+            <p class="text-purple-400/80 text-[10px] mt-0.5">Drops 4x Zavx Cash burst on impact.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- TOAST NOTIFICATION BOX (Replaces alert) -->
+  <div id="toastBox" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-2">
+    <div id="toastMsg" class="px-4 py-2 rounded-xl bg-[#1c0b36] border border-purple-400/60 text-xs sm:text-sm font-bold text-white shadow-[0_0_24px_rgba(157,78,221,0.75)]"></div>
+  </div>
+
+  <!-- CPU SPRINT RESULT MODAL -->
+  <div id="sprintModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-[#120724] border border-purple-500/50 p-6 text-center shadow-[0_0_50px_rgba(157,78,221,0.4)]">
+      <div id="sprintResultBadge" class="inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest bg-purple-600/30 border border-purple-400 text-purple-200 mb-2">
+        SPRINT COMPLETE
+      </div>
+      <h2 id="sprintResultTitle" class="text-2xl sm:text-3xl font-black text-white neon-text mb-1">YOU WON!</h2>
+      <p id="sprintResultSub" class="text-xs text-purple-300 mb-5">Your ragdoll launch distance crushed the rival.</p>
+
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <div class="p-3 rounded-xl bg-[#1b0b34] border border-cyan-400/30">
+          <div class="text-[10px] uppercase text-cyan-300 font-bold">Your Score</div>
+          <div id="modalPlayerScore" class="font-mono-tech text-xl font-black text-white mt-0.5">0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[#1b0b34] border border-rose-400/30">
+          <div id="modalCpuLabel" class="text-[10px] uppercase text-rose-300 font-bold">CPU Score</div>
+          <div id="modalCpuScore" class="font-mono-tech text-xl font-black text-white mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-amber-300 text-xs font-bold mb-5">
+        Sprint Bonus Earned: <span id="modalBonusCash" class="font-mono-tech font-black">+$250</span>
+      </div>
+
+      <button id="modalPlayAgainBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:brightness-110 font-black text-sm uppercase tracking-wider text-white shadow-[0_0_20px_rgba(157,78,221,0.6)] transition">
+        Race Again
+      </button>
+    </div>
+  </div>
+
+  <!-- SECRET OWNER ADMIN MODAL (Key: Zizou1) -->
+  <div id="adminModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-[#120724] border border-purple-500/50 p-5 shadow-[0_0_40px_rgba(157,78,221,0.45)]">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-black uppercase tracking-wider text-purple-200 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-fuchsia-500 animate-ping"></span> Zavx Owner Override
+        </h3>
+        <button id="adminCloseBtn" class="text-purple-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+
+      <!-- Auth Gate -->
+      <div id="adminAuthSection">
+        <p class="text-xs text-purple-300/80 mb-3">Enter owner passkey to unlock ecosystem controls:</p>
+        <input id="adminKeyInput" type="password" placeholder="Enter passkey..." class="w-full px-3 py-2 rounded-xl bg-[#090312] border border-purple-500/40 text-sm text-white focus:outline-none focus:border-purple-400 mb-3 font-mono-tech" />
+        <button id="adminUnlockBtn" class="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 font-bold text-xs uppercase tracking-wider text-white transition">
+          Authenticate
+        </button>
+      </div>
+
+      <!-- Unlocked Controls -->
+      <div id="adminControlsSection" class="hidden flex-col gap-2.5">
+        <div class="text-[11px] text-emerald-400 font-mono-tech mb-1">✓ Authenticated as Owner (Zizou1)</div>
+        <button onclick="adminAddCash()" class="w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold text-left flex justify-between items-center">
+          <span>+ Add $10,000 Zavx Cash</span>
+          <span class="font-mono-tech">$$$</span>
+        </button>
+        <button onclick="adminMaxUpgrades()" class="w-full py-2 px-3 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-200 text-xs font-bold text-left flex justify-between items-center">
+          <span>Max All Physics Upgrades (Lv.10)</span>
+          <span class="font-mono-tech">MAX</span>
+        </button>
+        <button onclick="adminSpawnChaos()" class="w-full py-2 px-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold text-left flex justify-between items-center">
+          <span>Spawn VIP Rush Wave</span>
+          <span class="font-mono-tech">VIP</span>
+        </button>
+        <button onclick="adminResetSave()" class="w-full py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold text-left flex justify-between items-center mt-2">
+          <span>Wipe Local Save Data</span>
+          <span class="font-mono-tech">RESET</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ZAVX TRIPPER — COMPLETE SINGLE-FILE GAME ENGINE
+     * Features:
+     * 1. Verlet Ragdoll Physics Engine (Head, Torso, 4 Limbs, Constraints, Bounces)
+     * 2. Procedural Web Audio API Sound Synthesizer (Zero external assets)
+     * 3. Timing Strike Zone, Hitstop Freeze-Frames, Shockwaves, Domino Chains
+     * 4. Endless 1P Mode + 60s 1P vs CPU Rival Mode
+     * 5. LocalStorage Save System + Owner Admin Override ("Zizou1")
+     * ============================================================================
+     */
+
+    // --------------------------------------------------------------------------
+    // 1. PROCEDURAL WEB AUDIO SYNTHESIZER
+    // --------------------------------------------------------------------------
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('soundOnIcon').classList.toggle('hidden', this.muted);
+        document.getElementById('soundOffIcon').classList.toggle('hidden', !this.muted);
+        showToast(this.muted ? 'Audio Muted' : 'Midnight Synth Enabled');
+      }
+
+      // Deep bass drop + crisp punch for Perfect Trip
+      playPerfectTrip(combo = 1) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Sub-bass thump
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(165 + Math.min(combo * 8, 120), now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.35);
+
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.37);
+
+        // Neon harmonic ping
+        const ping = this.ctx.createOscillator();
+        const pingGain = this.ctx.createGain();
+        ping.type = 'triangle';
+        const baseFreq = 440 * Math.pow(1.06, Math.min(combo, 12));
+        ping.frequency.setValueAtTime(baseFreq, now);
+        ping.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.18);
+
+        pingGain.gain.setValueAtTime(0.22, now);
+        pingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+        ping.connect(pingGain);
+        pingGain.connect(this.ctx.destination);
+        ping.start(now);
+        ping.stop(now + 0.21);
+      }
+
+      // Standard Good/Early Trip thud
+      playGoodTrip() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(130, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.2);
+
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+
+      // Whiff air-whoosh / low buzz
+      playWhiff() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.linearRampToValueAtTime(65, now + 0.16);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      // Prop bounce / ragdoll collision sound
+      playBounce(intensity = 1) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const freq = 180 + Math.random() * 140;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(60, now + 0.1);
+
+        gain.gain.setValueAtTime(Math.min(0.22 * intensity, 0.3), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      // Cash / Upgrade chime
+      playCash() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.16, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.19);
+        });
+      }
+
+      // Power-up activation sci-fi sweep
+      playPowerup() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
+
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.37);
+      }
+
+      // Rising charge pulse tick while holding TRIP
+      playChargeTick(chargeLevel) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const freq = 240 + (chargeLevel - 1) * 260;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.15, now + 0.06);
+
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      // Soft neon dissolve fizzle when a ragdoll fades after 1s on ground
+      playDissolve() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
+
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // --------------------------------------------------------------------------
+    // 2. GAME STATE, UPGRADES & PERSISTENCE (localStorage)
+    // --------------------------------------------------------------------------
+    const SAVE_KEY = 'zavx_tripper_save_v1';
+
+    const DEFAULT_STATE = {
+      cash: 100,
+      bestDistance: 0,
+      highScore: 0,
+      upgrades: {
+        force: 1,      // Trip launch velocity
+        window: 1,     // Sweet-spot width & faster cooldown
+        bounce: 1,     // Ragdoll restitution / bounciness
+        multiplier: 1  // Cash multiplier
+      }
+    };
+
+    let saveData = loadSaveData();
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          cash: Number(parsed.cash) || 0,
+          bestDistance: Number(parsed.bestDistance) || 0,
+          highScore: Number(parsed.highScore) || 0,
+          upgrades: {
+            force: Math.min(10, Math.max(1, parsed.upgrades?.force || 1)),
+            window: Math.min(10, Math.max(1, parsed.upgrades?.window || 1)),
+            bounce: Math.min(10, Math.max(1, parsed.upgrades?.bounce || 1)),
+            multiplier: Math.min(10, Math.max(1, parsed.upgrades?.multiplier || 1))
+          }
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function persistSave() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+      } catch (e) {
+        // Ignore storage quota errors in restricted iframes
+      }
+    }
+
+    const UPGRADE_CONFIGS = [
+      {
+        id: 'force',
+        name: 'Trip Force (Shin Power)',
+        desc: 'Launches ragdolls higher & farther; breaks Heavy Guards.',
+        baseCost: 75,
+        costScale: 1.55,
+        icon: '🦵'
+      },
+      {
+        id: 'window',
+        name: 'Sweet-Spot Reticle',
+        desc: 'Widens Perfect Trip timing zone & cuts whiff recovery.',
+        baseCost: 85,
+        costScale: 1.55,
+        icon: '🎯'
+      },
+      {
+        id: 'bounce',
+        name: 'Neon Elasticity',
+        desc: 'Ragdolls bounce higher off pavement & street props.',
+        baseCost: 90,
+        costScale: 1.5,
+        icon: '🔮'
+      },
+      {
+        id: 'multiplier',
+        name: 'Zavx Cash Yield',
+        desc: 'Boosts Zavx Cash earned per meter flown & prop hit.',
+        baseCost: 100,
+        costScale: 1.6,
+        icon: '💎'
+      }
+    ];
+
+    function getUpgradeCost(cfg, level) {
+      return Math.floor(cfg.baseCost * Math.pow(cfg.costScale, level - 1));
+    }
+
+    // Active Power-Up Costs & Runtime Timers
+    const POWERUP_COSTS = {
+      shockwave: 150,
+      blackhole: 250,
+      zerog: 200,
+      megapunt: 300
+    };
+
+    const runtime = {
+      mode: 'endless', // 'endless' | 'cpu'
+      score: 0,
+      combo: 1,
+      chainTimer: 0, // 1.0s strict countdown to continue a chain
+      lastLaunchMeters: 0,
+      tripCooldown: 0,
+      tripAnimTimer: 0,
+      hitstopTimer: 0,
+      screenShake: 0,
+      cameraX: 0,
+      cameraZoom: 1,
+      targetCameraX: 0,
+      targetCameraZoom: 1,
+      // Hold-to-charge Power Trip state
+      isCharging: false,
+      chargePower: 1.0, // Scales from 1.0x up to 3.0x
+      chargeTickAccum: 0,
+      // Per-target trip debounce to prevent repeated hits on the same shin/foot
+      lastTrippedTargetId: null,
+      lastTrippedAt: 0,
+      simClock: 0,
+      // Power-up Energy Meter (0 to 100%) earned from bigger trips
+      powerEnergy: 0,
+      freePowerupToken: false,
+      blackHoles: [],
+      zeroGTimer: 0,
+      megaPuntReady: false,
+      // 60s CPU Sprint state
+      sprintTimeLeft: 60,
+      sprintActive: false,
+      playerSprintScore: 0,
+      cpuSprintScore: 0,
+      cpuActionTimer: 1.6
+    };
+
+    // --------------------------------------------------------------------------
+    // 3. CANVAS, WORLD ENTITIES & TOAST HELPERS
+    // --------------------------------------------------------------------------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+
+    let width = 800;
+    let height = 450;
+    let groundY = 380;
+    let STRIKE_X = 150;
+
+    let pedestrians = [];
+    let ragdolls = [];
+    let particles = [];
+    let shockwaves = [];
+    let floatingTexts = [];
+    let streetProps = [];
+    let buildingsFar = [];
+    let buildingsNear = [];
+    let spawnTimer = 0.4;
+    let nextPedId = 1;
+
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(320, Math.floor(rect.width));
+      height = Math.max(260, Math.floor(rect.height));
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      groundY = Math.floor(height - Math.max(54, height * 0.14));
+      STRIKE_X = Math.max(95, Math.min(185, Math.floor(width * 0.2)));
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      generateCityscape();
+    });
+
+    function generateCityscape() {
+      buildingsFar = [];
+      buildingsNear = [];
+      streetProps = [];
+
+      let fx = -200;
+      while (fx < 6200) {
+        const bw = 75 + Math.floor(Math.random() * 85);
+        const bh = 95 + Math.floor(Math.random() * 170);
+        buildingsFar.push({
+          x: fx,
+          w: bw,
+          h: bh,
+          hue: Math.random() > 0.5 ? '#0a0417' : '#0e0521'
+        });
+        fx += bw + 12;
+      }
+
+      let nx = -200;
+      const stripColors = ['#9d4edd', '#c77dff', '#e879f9', '#38bdf8'];
+      while (nx < 6200) {
+        const bw = 90 + Math.floor(Math.random() * 110);
+        const bh = 60 + Math.floor(Math.random() * 125);
+        buildingsNear.push({
+          x: nx,
+          w: bw,
+          h: bh,
+          neonStrip: Math.random() > 0.35,
+          stripColor: stripColors[Math.floor(Math.random() * stripColors.length)]
+        });
+        nx += bw + 28;
+      }
+
+      const propTypes = [
+        { label: 'HYDRANT', w: 18, h: 26, color: '#f43f5e', bounce: 1.25, pts: 45 },
+        { label: 'BENCH', w: 42, h: 20, color: '#c77dff', bounce: 1.15, pts: 35 },
+        { label: 'BIN', w: 24, h: 32, color: '#38bdf8', bounce: 1.2, pts: 40 },
+        { label: 'HOVER-CAB', w: 58, h: 28, color: '#fde047', bounce: 1.35, pts: 75 }
+      ];
+
+      let px = STRIKE_X + 240;
+      for (let i = 0; i < 18; i++) {
+        const tpl = propTypes[i % propTypes.length];
+        streetProps.push({
+          x: px,
+          w: tpl.w,
+          h: tpl.h,
+          color: tpl.color,
+          bounce: tpl.bounce,
+          pts: tpl.pts,
+          label: tpl.label,
+          hitCooldown: 0,
+          wobble: 0
+        });
+        px += 260 + Math.floor(Math.random() * 190);
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(message) {
+      const box = document.getElementById('toastBox');
+      const msgEl = document.getElementById('toastMsg');
+      msgEl.textContent = message;
+      box.classList.remove('opacity-0', 'translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', 'translate-y-2');
+      }, 2100);
+    }
+
+    function spawnParticles(x, y, color, count = 12, speed = 220) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = (0.25 + Math.random() * 0.75) * speed;
+        const life = 0.35 + Math.random() * 0.35;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd - 60,
+          color,
+          size: 2 + Math.random() * 3,
+          life,
+          maxLife: life
+        });
+      }
+    }
+
+    function spawnShockwave(x, y, color, maxRadius = 120) {
+      shockwaves.push({
+        x,
+        y,
+        color,
+        radius: 10,
+        maxRadius,
+        alpha: 0.9
+      });
+    }
+
+    function spawnFloatingText(x, y, text, color = '#ffffff', size = 15) {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        size,
+        vy: -52,
+        life: 0.95
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 4. PEDESTRIAN ARCHETYPES & SPAWNING
+    // --------------------------------------------------------------------------
+    const PED_TYPES = {
+      walker: {
+        speed: 105,
+        scale: 1.0,
+        color: '#e9d5ff',
+        glow: '#a855f7',
+        cashBase: 18
+      },
+      jogger: {
+        speed: 175,
+        scale: 0.96,
+        color: '#67e8f9',
+        glow: '#06b6d4',
+        cashBase: 28
+      },
+      heavy: {
+        speed: 82,
+        scale: 1.24,
+        color: '#fda4af',
+        glow: '#f43f5e',
+        cashBase: 42
+      },
+      vip: {
+        speed: 135,
+        scale: 1.02,
+        color: '#fde047',
+        glow: '#f59e0b',
+        cashBase: 75
+      }
+    };
+
+    function spawnPedestrian(forcedType = null) {
+      let type = forcedType;
+      if (!type) {
+        const roll = Math.random();
+        if (roll < 0.52) type = 'walker';
+        else if (roll < 0.78) type = 'jogger';
+        else if (roll < 0.93) type = 'heavy';
+        else type = 'vip';
+      }
+
+      const cfg = PED_TYPES[type];
+      const rightmostPedX = pedestrians.reduce((maxX, p) => Math.max(maxX, p.x), width + 60);
+      const startX = Math.max(width + 60, rightmostPedX + 135 + Math.random() * 110);
+
+      pedestrians.push({
+        id: nextPedId++,
+        type,
+        cfg,
+        x: startX,
+        y: groundY,
+        scale: cfg.scale,
+        walkPhase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. VERLET RAGDOLL FACTORY
+    // --------------------------------------------------------------------------
+    /**
+     * Converts a walking pedestrian into a full 10-point Wacky Verlet Ragdoll
+     * Points: 0:Head, 1:Neck, 2:Hip, 3:L_Elbow, 4:L_Hand, 5:R_Elbow, 6:R_Hand,
+     *         7:L_Knee, 8:L_Foot, 9:R_Knee, 10:R_Foot
+     */
+    function createRagdollFromPed(ped, launchVx, launchVy, isPerfect = false, chargeMult = 1.0) {
+      const s = ped.scale;
+      const x = ped.x;
+      const y = ped.y;
+      const spinDir = Math.random() > 0.3 ? 1 : -1;
+
+      // Clamp launch impulse so shin/foot hits launch ragdolls hard forward without numerical spikes
+      const clampedVx = Math.max(-1400, Math.min(2450, launchVx));
+      const clampedVy = Math.max(-1450, Math.min(900, launchVy));
+
+      const pts = [
+        { x: x, y: y - 78 * s }, // 0 Head
+        { x: x, y: y - 62 * s }, // 1 Neck/Shoulder
+        { x: x, y: y - 36 * s }, // 2 Hip (Primary center-of-mass launch anchor)
+        { x: x - 8 * s, y: y - 50 * s }, // 3 L Elbow
+        { x: x - 14 * s, y: y - 38 * s }, // 4 L Hand
+        { x: x + 8 * s, y: y - 50 * s }, // 5 R Elbow
+        { x: x + 14 * s, y: y - 38 * s }, // 6 R Hand
+        { x: x - 6 * s, y: y - 18 * s }, // 7 L Knee
+        { x: x - 10 * s, y: y }, // 8 L Foot
+        { x: x + 6 * s, y: y - 18 * s }, // 9 R Knee
+        { x: x + 10 * s, y: y }  // 10 R Foot
+      ].map((p, idx) => {
+        // Route primary impulse through Hip (2) and Neck/Head (1, 0) while giving limbs controlled wacky whip
+        const isCore = (idx === 0 || idx === 1 || idx === 2);
+        const isFootOrShin = (idx === 7 || idx === 8 || idx === 9 || idx === 10);
+        const forwardFactor = isCore ? 1.06 : isFootOrShin ? (0.78 + Math.random() * 0.25) : (0.85 + Math.random() * 0.45);
+        const whipVx = isFootOrShin ? (Math.random() - 0.5) * 95 * Math.min(chargeMult, 2.2) : (Math.random() - 0.4) * 140 * Math.min(chargeMult, 2.2);
+        const whipVy = isFootOrShin ? (Math.random() - 0.5) * 120 * Math.min(chargeMult, 2.2) : (Math.random() - 0.5) * 180 * Math.min(chargeMult, 2.2);
+
+        const stepVx = Math.max(-1500, Math.min(2550, clampedVx * forwardFactor + whipVx));
+        const stepVy = Math.max(-1500, Math.min(950, clampedVy * (idx === 0 ? 1.08 : 0.94) + whipVy));
+
+        return {
+          x: p.x,
+          y: p.y,
+          oldX: p.x - stepVx * 0.016,
+          oldY: p.y - stepVy * 0.016
+        };
+      });
+
+      const bones = [
+        [0, 1, 16 * s, 0.95], // Neck
+        [1, 2, 26 * s, 0.95], // Spine
+        [1, 3, 16 * s, 0.88], // L Upper Arm (wacky joints)
+        [3, 4, 16 * s, 0.86], // L Forearm
+        [1, 5, 16 * s, 0.88], // R Upper Arm
+        [5, 6, 16 * s, 0.86], // R Forearm
+        [2, 7, 19 * s, 0.90], // L Thigh
+        [7, 8, 19 * s, 0.88], // L Shin
+        [2, 9, 19 * s, 0.90], // R Thigh
+        [9, 10, 19 * s, 0.88], // R Shin
+        // Structural spine & hip braces to prevent leg/shin folding glitches
+        [0, 2, 42 * s, 0.35],
+        [7, 9, 14 * s, 0.22]
+      ];
+
+      ragdolls.push({
+        type: ped.type,
+        cfg: ped.cfg,
+        pts,
+        bones,
+        startX: x,
+        maxX: x,
+        age: 0,
+        groundLayTimer: 0, // Strict 1.0s countdown once laying/settled on ground
+        opacity: 1.0,
+        spinTorque: spinDir * (12 + Math.min(chargeMult, 2.5) * 9),
+        wackyPhase: Math.random() * Math.PI * 2,
+        isPerfect,
+        chargeMult,
+        trail: [],
+        dominoHits: 0,
+        cashAwarded: false
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 6. CORE TRIP MECHANIC, HOLD-TO-CHARGE & TIMING EVALUATION
+    // --------------------------------------------------------------------------
+    function getStrikeZoneRadius() {
+      // Base sweet-spot radius grows with Sweet-Spot Window upgrade
+      return 36 + (saveData.upgrades.window - 1) * 5.5;
+    }
+
+    function startChargingTrip() {
+      sfx.init();
+      if (runtime.tripCooldown > 0 || runtime.isCharging) return;
+      runtime.isCharging = true;
+      runtime.chargePower = 1.0;
+      runtime.chargeTickAccum = 0;
+
+      const btn = document.getElementById('tripBtn');
+      btn.classList.add('pressed', 'charging');
+      document.getElementById('tripBtnText').textContent = 'CHARGING...';
+    }
+
+    function releaseAndTriggerTrip() {
+      const wasCharging = runtime.isCharging;
+      const chargeMult = wasCharging ? runtime.chargePower : 1.0;
+
+      runtime.isCharging = false;
+      runtime.chargePower = 1.0;
+
+      const btn = document.getElementById('tripBtn');
+      btn.classList.remove('pressed', 'charging');
+      document.getElementById('tripBtnText').textContent = 'HOLD / TRIP!';
+      updateChargeHud();
+
+      if (runtime.tripCooldown > 0) return;
+      executeTripImpact(chargeMult);
+    }
+
+    function executeTripImpact(chargeMult = 1.0) {
+      sfx.init();
+      runtime.tripAnimTimer = 0.28;
+      const sweetRadius = getStrikeZoneRadius() * (1 + (chargeMult - 1) * 0.16);
+      const outerRadius = sweetRadius * 1.9;
+
+      // Per-target trip cooldown (~0.18s) prevents repeated hits on the same shin/pedestrian
+      const PER_TARGET_COOLDOWN = 0.18;
+
+      // Find closest eligible pedestrian near STRIKE_X
+      let bestPed = null;
+      let bestDist = Infinity;
+
+      for (let i = 0; i < pedestrians.length; i++) {
+        const p = pedestrians[i];
+        if (p.id === runtime.lastTrippedTargetId && (runtime.simClock - runtime.lastTrippedAt) < PER_TARGET_COOLDOWN) {
+          continue;
+        }
+        const dist = Math.abs(p.x - STRIKE_X);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestPed = p;
+        }
+      }
+
+      // WHIFF: Nobody in strike range
+      if (!bestPed || bestDist > outerRadius) {
+        sfx.playWhiff();
+        runtime.combo = 1;
+        runtime.chainTimer = 0;
+        runtime.tripCooldown = Math.max(0.22, 0.48 - (saveData.upgrades.window - 1) * 0.03);
+        spawnFloatingText(STRIKE_X, groundY - 55, 'WHIFF!', '#f43f5e', 15);
+        updateHud();
+        return;
+      }
+
+      // Lock per-target cooldown & remove pedestrian from walkers
+      runtime.lastTrippedTargetId = bestPed.id;
+      runtime.lastTrippedAt = runtime.simClock;
+      const idx = pedestrians.indexOf(bestPed);
+      if (idx !== -1) pedestrians.splice(idx, 1);
+
+      const isPerfect = bestDist <= sweetRadius;
+      const forceLvl = saveData.upgrades.force;
+      const isMega = runtime.megaPuntReady;
+      if (isMega) runtime.megaPuntReady = false;
+
+      // Heavyweight Guard check: needs Force Lv.3+ OR a charged trip (1.6x+) for full flight
+      const heavyResistance = (bestPed.type === 'heavy' && forceLvl < 3 && chargeMult < 1.6 && !isMega) ? 0.38 : 1.0;
+
+      // Strong forward horizontal velocity + upward arc routed through center of mass
+      const baseVx = (620 + forceLvl * 135) * (bestPed.type === 'jogger' ? 1.35 : 1.0);
+      const baseVy = -(360 + forceLvl * 80);
+
+      let qualityMult = (isPerfect ? 1.32 : 0.85) * Math.min(chargeMult, 2.8);
+      if (isMega) qualityMult *= 1.85;
+
+      const finalVx = Math.min(2200, baseVx * qualityMult * heavyResistance);
+      const finalVy = Math.max(-1350, baseVy * Math.min(2.0, qualityMult) * heavyResistance);
+
+      createRagdollFromPed(bestPed, finalVx, finalVy, isPerfect || isMega || chargeMult >= 1.5, chargeMult);
+
+      // Start or extend the strict 1.0-second chain timer!
+      runtime.combo = Math.min(25, runtime.combo + 1);
+      runtime.chainTimer = 1.0;
+
+      // Bigger charged trips grant bonus Power-Up Energy immediately
+      const energyGain = Math.round((isPerfect ? 16 : 8) * chargeMult);
+      addPowerEnergy(energyGain);
+
+      if (isPerfect || isMega || chargeMult >= 1.65) {
+        runtime.hitstopTimer = isMega ? 0.09 : 0.045;
+        runtime.screenShake = Math.min(22, (isMega ? 16 : 8) * chargeMult);
+        sfx.playPerfectTrip(runtime.combo);
+        spawnShockwave(STRIKE_X + 16, groundY - 14, isMega ? '#fde047' : chargeMult >= 1.8 ? '#38bdf8' : '#c77dff', 140 * chargeMult);
+        spawnParticles(STRIKE_X + 14, groundY - 18, isMega ? '#fde047' : '#c77dff', Math.round(20 * chargeMult), 380);
+
+        const chargeTag = chargeMult >= 1.25 ? ` (${chargeMult.toFixed(1)}x POWER!)` : '';
+        const label = isMega ? '🚀 ORBITAL PUNT!!' : `PERFECT TRIP! x${runtime.combo}${chargeTag}`;
+        spawnFloatingText(STRIKE_X, groundY - 92, label, isMega ? '#fde047' : '#e879f9', isMega ? 22 : 17);
+      } else {
+        sfx.playGoodTrip();
+        runtime.screenShake = 4.5 * chargeMult;
+        spawnShockwave(STRIKE_X + 12, groundY - 10, '#7b2cbf', 90 * chargeMult);
+        spawnParticles(STRIKE_X + 12, groundY - 15, '#9d4edd', 14, 220);
+        const msg = heavyResistance < 1 ? 'STUMBLED HEAVY!' : chargeMult >= 1.25 ? `POWER TRIP ${chargeMult.toFixed(1)}x!` : `TRIP! x${runtime.combo}`;
+        spawnFloatingText(STRIKE_X, groundY - 75, msg, '#c4b5fd', 15);
+      }
+
+      runtime.tripCooldown = 0.12;
+      updateHud();
+    }
+
+    function addPowerEnergy(amount) {
+      runtime.powerEnergy = Math.min(100, runtime.powerEnergy + amount);
+      if (runtime.powerEnergy >= 100 && !runtime.freePowerupToken) {
+        runtime.freePowerupToken = true;
+        sfx.playPowerup();
+        showToast('⚡ POWER-UP OVERCHARGE FULL! Next Power-Up is FREE!');
+      }
+      updateHud();
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. ACTIVE POWER-UPS (Shockwave, Black Hole, Zero-G, Mega Punt)
+    // --------------------------------------------------------------------------
+    function activatePowerup(type) {
+      sfx.init();
+      const cost = POWERUP_COSTS[type];
+      const useFreeToken = runtime.freePowerupToken;
+
+      if (!useFreeToken && saveData.cash < cost) {
+        sfx.playWhiff();
+        showToast(`Need $${cost} Cash (or hold TRIP to charge Power Energy)!`);
+        return;
+      }
+
+      if (useFreeToken) {
+        runtime.freePowerupToken = false;
+        runtime.powerEnergy = 0;
+      } else {
+        saveData.cash -= cost;
+        persistSave();
+      }
+      sfx.playPowerup();
+
+      if (type === 'shockwave') {
+        spawnShockwave(STRIKE_X + 20, groundY - 25, '#38bdf8', 540);
+        runtime.screenShake = 15;
+        let blasted = 0;
+        while (pedestrians.length > 0) {
+          const p = pedestrians.pop();
+          const f = 680 + saveData.upgrades.force * 130;
+          createRagdollFromPed(p, f + Math.random() * 200, -460 - Math.random() * 180, true, 1.8);
+          spawnParticles(p.x, p.y - 30, '#38bdf8', 14, 280);
+          blasted++;
+        }
+        if (blasted > 0) {
+          runtime.combo = Math.min(25, runtime.combo + blasted);
+          runtime.chainTimer = 1.0;
+        }
+        showToast(blasted > 0 ? `⚡ Shockwave Blasted ${blasted} Targets!` : '⚡ Shockwave Discharged!');
+      } else if (type === 'blackhole') {
+        const bx = Math.max(STRIKE_X + 260, runtime.cameraX + width * 0.55);
+        const by = groundY - 175;
+        runtime.blackHoles.push({
+          x: bx,
+          y: by,
+          life: 6.5,
+          radius: 26,
+          angle: 0
+        });
+        spawnShockwave(bx, by, '#a855f7', 180);
+        showToast('🌀 Gravity Vortex Spawned!');
+      } else if (type === 'zerog') {
+        runtime.zeroGTimer = 8.0;
+        spawnShockwave(STRIKE_X, groundY - 50, '#67e8f9', 260);
+        showToast('🪐 Zero-G Moon Boots Active (8s)!');
+      } else if (type === 'megapunt') {
+        runtime.megaPuntReady = true;
+        spawnShockwave(STRIKE_X, groundY - 15, '#fde047', 140);
+        showToast('🚀 Next Trip Charged with ORBITAL PUNT!');
+      }
+
+      updateHud();
+      renderUpgradesList();
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. PHYSICS UPDATE LOOP
+    // --------------------------------------------------------------------------
+    function updatePhysics(dt) {
+      // Clamp dt <= 0.033s so tab switches or frame dips never cause physics explosions
+      const safeDt = Math.min(0.033, Math.max(0, dt));
+      runtime.simClock += safeDt;
+
+      // Hitstop freeze frame for crunchy impact feel
+      if (runtime.hitstopTimer > 0) {
+        runtime.hitstopTimer -= safeDt;
+        return;
+      }
+
+      if (runtime.tripCooldown > 0) runtime.tripCooldown = Math.max(0, runtime.tripCooldown - safeDt);
+      if (runtime.tripAnimTimer > 0) runtime.tripAnimTimer = Math.max(0, runtime.tripAnimTimer - safeDt);
+      if (runtime.screenShake > 0) runtime.screenShake = Math.max(0, runtime.screenShake - safeDt * 38);
+      if (runtime.zeroGTimer > 0) runtime.zeroGTimer = Math.max(0, runtime.zeroGTimer - safeDt);
+
+      // Update Hold-to-Charge Power Trip Meter (1.0x -> 3.0x in ~0.85s)
+      if (runtime.isCharging) {
+        runtime.chargePower = Math.min(3.0, runtime.chargePower + safeDt * 2.35);
+        runtime.screenShake = Math.max(runtime.screenShake, (runtime.chargePower - 1) * 2.4);
+        runtime.chargeTickAccum += safeDt;
+        if (runtime.chargeTickAccum >= 0.14) {
+          runtime.chargeTickAccum = 0;
+          sfx.playChargeTick(runtime.chargePower);
+        }
+        updateChargeHud();
+      }
+
+      // STRICT 1.0-SECOND CHAIN TIMER: If nobody gets tripped within 1.0s, chain ends!
+      if (runtime.chainTimer > 0) {
+        runtime.chainTimer = Math.max(0, runtime.chainTimer - safeDt);
+        if (runtime.chainTimer === 0 && runtime.combo > 1) {
+          spawnFloatingText(STRIKE_X, groundY - 82, `CHAIN ENDED (x${runtime.combo})`, '#a855f7', 14);
+          runtime.combo = 1;
+        }
+        updateChainHud();
+      }
+
+      // Update CPU Rival Sprint Timer & AI Bot
+      if (runtime.mode === 'cpu' && runtime.sprintActive) {
+        runtime.sprintTimeLeft -= safeDt;
+        if (runtime.sprintTimeLeft <= 0) {
+          runtime.sprintTimeLeft = 0;
+          finishCpuSprint();
+        } else {
+          updateCpuRival(safeDt);
+        }
+      }
+
+      // Spawn walking pedestrians continuously
+      spawnTimer -= safeDt;
+      if (spawnTimer <= 0 && pedestrians.length < 8) {
+        spawnPedestrian();
+        spawnTimer = 0.95 + Math.random() * 0.95;
+      }
+
+      // Move pedestrians left toward STRIKE_X
+      for (let i = pedestrians.length - 1; i >= 0; i--) {
+        const p = pedestrians[i];
+        p.x -= p.cfg.speed * safeDt;
+        p.walkPhase += safeDt * (p.cfg.speed * 0.085);
+
+        // Despawn if they walk way off left side
+        if (p.x < -120) {
+          pedestrians.splice(i, 1);
+        }
+      }
+
+      // Update Black Holes
+      for (let i = runtime.blackHoles.length - 1; i >= 0; i--) {
+        const bh = runtime.blackHoles[i];
+        bh.life -= safeDt;
+        bh.angle += safeDt * 7;
+        if (bh.life <= 0) {
+          // Final explosive ejection burst when vortex collapses
+          spawnShockwave(bh.x, bh.y, '#e879f9', 220);
+          sfx.playPowerup();
+          ragdolls.forEach(rag => {
+            const head = rag.pts[0];
+            if (Math.hypot(head.x - bh.x, head.y - bh.y) < 220) {
+              rag.pts.forEach(pt => {
+                const dx = Math.max(-24, Math.min(28, pt.x - pt.oldX - 18));
+                const dy = Math.max(-24, Math.min(20, pt.y - pt.oldY - 10));
+                pt.oldX = pt.x - dx;
+                pt.oldY = pt.y - dy;
+              });
+            }
+          });
+          runtime.blackHoles.splice(i, 1);
+        }
+      }
+
+      // Wacky Verlet Ragdoll Integration with velocity clamps & 6 constraint passes
+      const gravity = runtime.zeroGTimer > 0 ? 290 : 940;
+      const restitution = Math.min(0.85, 0.45 + (saveData.upgrades.bounce - 1) * 0.045);
+      const airFriction = 0.995;
+      const MAX_STEP_VEL = 28; // Max pixels per frame step per Verlet point
+
+      let furthestActiveRagdollX = STRIKE_X;
+
+      for (let rIdx = ragdolls.length - 1; rIdx >= 0; rIdx--) {
+        const rag = ragdolls[rIdx];
+        rag.age += safeDt;
+        rag.wackyPhase += safeDt * 18;
+
+        const hip = rag.pts[2];
+        const head = rag.pts[0];
+
+        // 1. Integrate Verlet points + clamp velocity + apply controlled spin & wacky limb flail
+        for (let i = 0; i < rag.pts.length; i++) {
+          const p = rag.pts[i];
+          let vx = (p.x - p.oldX) * airFriction;
+          let vy = (p.y - p.oldY) * airFriction;
+
+          // Clamp per-point velocity before applying forces to prevent shin/limb spikes
+          const speed = Math.hypot(vx, vy);
+          if (speed > MAX_STEP_VEL) {
+            const scaleClamp = MAX_STEP_VEL / speed;
+            vx *= scaleClamp;
+            vy *= scaleClamp;
+          }
+
+          // Mid-air angular cartwheel spin + wacky hand/foot flailing (routed cleanly)
+          if (rag.groundLayTimer === 0 && rag.age < 3.5) {
+            const dx = Math.max(-45, Math.min(45, p.x - hip.x));
+            const dy = Math.max(-45, Math.min(45, p.y - hip.y));
+            const spinFactor = rag.spinTorque * safeDt * 0.032;
+            vx += -dy * spinFactor;
+            vy += dx * spinFactor;
+
+            // Hands (4, 6) and Feet (8, 10) whip with bounded amplitude
+            if (i === 4 || i === 6 || i === 8 || i === 10) {
+              vx += Math.cos(rag.wackyPhase + i * 1.7) * 0.72;
+              vy += Math.sin(rag.wackyPhase + i * 2.1) * 0.72;
+            }
+          }
+
+          // Pull toward active Black Holes with clamped acceleration
+          for (const bh of runtime.blackHoles) {
+            const dx = bh.x - p.x;
+            const dy = bh.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 280 && dist > 12) {
+              const pull = Math.min(1.35, (1 - dist / 280) * 1.35);
+              vx += (dx / dist) * pull - (dy / dist) * 0.42;
+              vy += (dy / dist) * pull + (dx / dist) * 0.42;
+            }
+          }
+
+          // Final post-force per-point velocity clamp
+          const postSpeed = Math.hypot(vx, vy);
+          if (postSpeed > MAX_STEP_VEL) {
+            const postScale = MAX_STEP_VEL / postSpeed;
+            vx *= postScale;
+            vy *= postScale;
+          }
+
+          p.oldX = p.x;
+          p.oldY = p.y;
+          p.x += vx;
+          p.y += vy + gravity * safeDt * safeDt;
+        }
+
+        // 2. Satisfy Bone Distance Constraints (6 solver iterations per substep for rock-solid limbs)
+        for (let iter = 0; iter < 6; iter++) {
+          for (let b = 0; b < rag.bones.length; b++) {
+            const [i1, i2, targetLen, stiffness = 0.9] = rag.bones[b];
+            const p1 = rag.pts[i1];
+            const p2 = rag.pts[i2];
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            const diff = ((dist - targetLen) / dist) * 0.5 * stiffness;
+            const offX = dx * diff;
+            const offY = dy * diff;
+            p1.x += offX;
+            p1.y += offY;
+            p2.x -= offX;
+            p2.y -= offY;
+          }
+
+          // 3. Ground & Boundary Collisions with clamped bounce impulses
+          for (let i = 0; i < rag.pts.length; i++) {
+            const p = rag.pts[i];
+
+            if (p.y > groundY) {
+              const vy = Math.min(MAX_STEP_VEL, p.y - p.oldY);
+              const vx = Math.max(-MAX_STEP_VEL, Math.min(MAX_STEP_VEL, p.x - p.oldX));
+              p.y = groundY;
+              p.oldY = p.y + Math.min(18, vy * restitution);
+              p.oldX = p.x - vx * 0.86;
+              if (vy > 4.2 && Math.random() < 0.25) {
+                sfx.playBounce(0.6);
+                spawnParticles(p.x, groundY, rag.cfg.glow, 3, 95);
+              }
+            }
+
+            if (p.x < 20) p.x = 20;
+          }
+        }
+
+        if (hip.x > rag.maxX) rag.maxX = hip.x;
+        if (hip.x > furthestActiveRagdollX && rag.groundLayTimer < 0.35) {
+          furthestActiveRagdollX = hip.x;
+        }
+
+        // Record glowing motion trail
+        if (rag.groundLayTimer === 0 && rag.age < 4.5) {
+          rag.trail.push({ x: hip.x, y: hip.y });
+          if (rag.trail.length > 20) rag.trail.shift();
+        }
+
+        // Check Prop Collisions (Hydrants, Benches, Hover-cars) routed cleanly through ragdoll mass
+        for (const prop of streetProps) {
+          if (prop.hitCooldown > 0) continue;
+          const propTop = groundY - prop.h;
+          if (hip.x > prop.x - 16 && hip.x < prop.x + prop.w + 16 && hip.y > propTop - 12) {
+            prop.hitCooldown = 0.65;
+            prop.wobble = 1.0;
+            rag.groundLayTimer = 0;
+            sfx.playBounce(1.2);
+            spawnParticles(hip.x, hip.y, prop.color, 14, 240);
+            spawnShockwave(hip.x, hip.y, prop.color, 95);
+
+            // Apply controlled upward & forward impulse across all points without spiking individual shins
+            const liftImpulse = Math.min(16, (5.5 + saveData.upgrades.bounce * 0.85) * Math.min(prop.bounce, 1.4));
+            const slideBoost = 4.5;
+            rag.pts.forEach(pt => {
+              pt.oldY = pt.y + liftImpulse;
+              pt.oldX = pt.x - slideBoost;
+            });
+
+            const bonusPts = prop.pts * runtime.combo;
+            awardPointsAndCash(bonusPts, Math.ceil(prop.pts * 0.2));
+            spawnFloatingText(hip.x, propTop - 22, `${prop.label}! +$${Math.ceil(prop.pts * 0.2 * getCashMult())}`, prop.color, 14);
+          }
+        }
+
+        // Check Domino Chain-Trip Collisions (Tumbling or landing onto another pedestrian!)
+        for (let pIdx = pedestrians.length - 1; pIdx >= 0; pIdx--) {
+          const walker = pedestrians[pIdx];
+          if (walker.id === runtime.lastTrippedTargetId && (runtime.simClock - runtime.lastTrippedAt) < PER_TARGET_COOLDOWN) {
+            continue;
+          }
+
+          // Check hip, neck, head, and limbs for collision with walker
+          let hitWalker = false;
+          for (let k = 0; k < rag.pts.length; k++) {
+            if (Math.abs(rag.pts[k].x - walker.x) < 34 && rag.pts[k].y > groundY - 84) {
+              hitWalker = true;
+              break;
+            }
+          }
+
+          if (hitWalker) {
+            pedestrians.splice(pIdx, 1);
+            runtime.lastTrippedTargetId = walker.id;
+            runtime.lastTrippedAt = runtime.simClock;
+            rag.dominoHits++;
+            rag.groundLayTimer = 0; // Reset ground-lay timer since they hit someone!
+
+            // Reset 1.0s Chain Timer & increment multiplier!
+            runtime.combo = Math.min(25, runtime.combo + 1);
+            runtime.chainTimer = 1.0;
+            addPowerEnergy(12);
+
+            sfx.playGoodTrip();
+            spawnShockwave(walker.x, groundY - 30, '#e879f9', 115);
+            spawnParticles(walker.x, groundY - 35, '#e879f9', 16, 230);
+            spawnFloatingText(walker.x, groundY - 85, `DOMINO CHAIN! x${runtime.combo}`, '#f0abfc', 16);
+
+            const hipSpeedX = Math.max(0, Math.min(24, hip.x - hip.oldX));
+            const inheritVx = Math.max(360, Math.min(1650, hipSpeedX * 42 + 280));
+            createRagdollFromPed(walker, inheritVx, -330 - saveData.upgrades.force * 32, true, Math.min(rag.chargeMult, 2.2));
+          }
+        }
+
+        // Check if ragdoll is laying/settled on the ground -> 1.0-SECOND DISSOLVE TIMER
+        const hipSpeed = Math.hypot(hip.x - hip.oldX, hip.y - hip.oldY);
+        const headSpeed = Math.hypot(head.x - head.oldX, head.y - head.oldY);
+        const isLayingOnGround = (hipSpeed < 1.15 && headSpeed < 1.35 && hip.y >= groundY - 18);
+
+        if (isLayingOnGround) {
+          rag.groundLayTimer += safeDt;
+          // Smoothly fade out during the final 0.35s of the 1.0s ground-lay timer
+          if (rag.groundLayTimer > 0.65) {
+            rag.opacity = Math.max(0, 1 - (rag.groundLayTimer - 0.65) / 0.35);
+          }
+        } else {
+          rag.groundLayTimer = 0;
+          rag.opacity = 1.0;
+        }
+
+        // Finalize launch distance, cash payout, & Power-Up Energy once they lay on the ground
+        if (!rag.cashAwarded && (rag.groundLayTimer >= 0.45 || rag.age > 6.5)) {
+          rag.cashAwarded = true;
+          const distMeters = Math.max(1.5, (rag.maxX - rag.startX) / 16);
+          runtime.lastLaunchMeters = distMeters;
+
+          if (distMeters > saveData.bestDistance) {
+            saveData.bestDistance = distMeters;
+            spawnFloatingText(hip.x, groundY - 95, `NEW RECORD: ${distMeters.toFixed(1)}m!`, '#fde047', 19);
+          }
+
+          // Bigger trips earn more Power-Up Energy!
+          const distanceEnergy = Math.min(45, Math.floor(distMeters * 0.65));
+          addPowerEnergy(distanceEnergy);
+
+          const rawCash = rag.cfg.cashBase + Math.floor(distMeters * 1.5);
+          const totalPts = Math.floor(distMeters * 16 * runtime.combo);
+          const earnedCash = awardPointsAndCash(totalPts, rawCash);
+
+          spawnFloatingText(hip.x, groundY - 60, `${distMeters.toFixed(1)}m  +$${earnedCash}`, '#fde047', 16);
+          updateHud();
+        }
+
+        // Vanish after laying on the ground for 1.0 full second without hitting another person!
+        if (rag.groundLayTimer >= 1.0 || rag.age > 9.0) {
+          spawnParticles(hip.x, groundY - 10, '#c77dff', 12, 130);
+          sfx.playDissolve();
+          ragdolls.splice(rIdx, 1);
+        }
+      }
+
+      // Cool down prop wobbles
+      for (const prop of streetProps) {
+        if (prop.hitCooldown > 0) prop.hitCooldown = Math.max(0, prop.hitCooldown - safeDt);
+        if (prop.wobble > 0) prop.wobble = Math.max(0, prop.wobble - safeDt * 3);
+      }
+
+      // Dynamic Camera Tracking: smoothly follows flying ragdolls downrange, then returns to STRIKE_X
+      if (furthestActiveRagdollX > STRIKE_X + 140) {
+        runtime.targetCameraX = Math.max(0, furthestActiveRagdollX - width * 0.48);
+        const span = furthestActiveRagdollX - STRIKE_X;
+        runtime.targetCameraZoom = Math.max(0.68, Math.min(1.0, 1 - (span - 200) / 2600));
+      } else {
+        runtime.targetCameraX = 0;
+        runtime.targetCameraZoom = 1.0;
+      }
+
+      runtime.cameraX += (runtime.targetCameraX - runtime.cameraX) * Math.min(1, safeDt * 4.5);
+      runtime.cameraZoom += (runtime.targetCameraZoom - runtime.cameraZoom) * Math.min(1, safeDt * 4.0);
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * safeDt;
+        pt.y += pt.vy * safeDt;
+        pt.vy += 420 * safeDt;
+        pt.life -= safeDt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      // Update Shockwaves
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.radius += (sw.maxRadius - sw.radius) * Math.min(1, safeDt * 11);
+        sw.alpha -= safeDt * 2.1;
+        if (sw.alpha <= 0) shockwaves.splice(i, 1);
+      }
+
+      // Update Floating Texts
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * safeDt;
+        ft.life -= safeDt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+    }
+
+    function getCashMult() {
+      return 1 + (saveData.upgrades.multiplier - 1) * 0.35;
+    }
+
+    function awardPointsAndCash(points, baseCash) {
+      const finalCash = Math.max(1, Math.round(baseCash * getCashMult()));
+      saveData.cash += finalCash;
+      runtime.score += points;
+
+      if (runtime.score > saveData.highScore) {
+        saveData.highScore = runtime.score;
+      }
+
+      if (runtime.mode === 'cpu' && runtime.sprintActive) {
+        runtime.playerSprintScore += points;
+        updateSprintHud();
+      }
+
+      persistSave();
+      return finalCash;
+    }
+
+    // --------------------------------------------------------------------------
+    // 9. CPU RIVAL AI LOGIC (1P vs CPU Mode)
+    // --------------------------------------------------------------------------
+    function updateCpuRival(dt) {
+      runtime.cpuActionTimer -= dt;
+      if (runtime.cpuActionTimer <= 0) {
+        const diff = document.getElementById('cpuDifficulty').value;
+        let minPts = 90, maxPts = 210, nextDelay = 2.4;
+
+        if (diff === 'rookie') {
+          minPts = 70; maxPts = 175; nextDelay = 2.6 + Math.random() * 1.2;
+        } else if (diff === 'nightowl') {
+          minPts = 150; maxPts = 360; nextDelay = 2.0 + Math.random() * 1.0;
+        } else if (diff === 'zizou') {
+          minPts = 280; maxPts = 640; nextDelay = 1.6 + Math.random() * 0.85;
+        }
+
+        const gained = Math.floor(minPts + Math.random() * (maxPts - minPts));
+        runtime.cpuSprintScore += gained;
+        runtime.cpuActionTimer = nextDelay;
+        updateSprintHud();
+      }
+    }
+
+    function startCpuSprint() {
+      runtime.sprintTimeLeft = 60.0;
+      runtime.sprintActive = true;
+      runtime.playerSprintScore = 0;
+      runtime.cpuSprintScore = 0;
+      runtime.cpuActionTimer = 1.5;
+      document.getElementById('sprintModal').classList.add('hidden');
+      document.getElementById('sprintModal').classList.remove('flex');
+      updateSprintHud();
+      showToast('60s Rival Sprint Started!');
+    }
+
+    function finishCpuSprint() {
+      runtime.sprintActive = false;
+      const won = runtime.playerSprintScore >= runtime.cpuSprintScore;
+      const bonus = won ? 300 : 75;
+      saveData.cash += bonus;
+      persistSave();
+      updateHud();
+
+      const diffSelect = document.getElementById('cpuDifficulty');
+      const cpuTitle = diffSelect.options[diffSelect.selectedIndex].text.replace('CPU: ', '');
+
+      document.getElementById('sprintResultBadge').textContent = won ? 'VICTORY' : 'RIVAL WON';
+      document.getElementById('sprintResultTitle').textContent = won ? 'YOU CRUSHED IT!' : `${cpuTitle.toUpperCase()} WINS!`;
+      document.getElementById('sprintResultSub').textContent = won
+        ? 'Your ragdoll launch distance dominated the midnight block.'
+        : 'Upgrade your Trip Force and Sweet-Spot Reticle for a rematch!';
+      document.getElementById('modalPlayerScore').textContent = `${runtime.playerSprintScore.toLocaleString()} pts`;
+      document.getElementById('modalCpuLabel').textContent = cpuTitle;
+      document.getElementById('modalCpuScore').textContent = `${runtime.cpuSprintScore.toLocaleString()} pts`;
+      document.getElementById('modalBonusCash').textContent = `+$${bonus}`;
+
+      const modal = document.getElementById('sprintModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (won) sfx.playCash();
+    }
+
+    function updateSprintHud() {
+      document.getElementById('sprintTimer').textContent = `${runtime.sprintTimeLeft.toFixed(1)}s`;
+      document.getElementById('playerSprintScore').textContent = `${runtime.playerSprintScore.toLocaleString()} pts`;
+      document.getElementById('cpuSprintScore').textContent = `${runtime.cpuSprintScore.toLocaleString()} pts`;
+
+      const total = Math.max(1, runtime.playerSprintScore + runtime.cpuSprintScore);
+      const pPct = Math.min(92, Math.max(8, (runtime.playerSprintScore / total) * 100));
+      document.getElementById('playerBarFill').style.width = `${pPct}%`;
+      document.getElementById('cpuBarFill').style.width = `${100 - pPct}%`;
+    }
+
+    // --------------------------------------------------------------------------
+    // 10. RENDERING PIPELINE (Midnight Sky, Cityscape, Ragdolls, Strike Zone)
+    // --------------------------------------------------------------------------
+    function render() {
+      ctx.save();
+
+      // Screen shake offset
+      if (runtime.screenShake > 0) {
+        const sx = (Math.random() - 0.5) * runtime.screenShake;
+        const sy = (Math.random() - 0.5) * runtime.screenShake;
+        ctx.translate(sx, sy);
+      }
+
+      // 1. Deep Midnight Sky Gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+      skyGrad.addColorStop(0, '#05020a');
+      skyGrad.addColorStop(0.55, '#100524');
+      skyGrad.addColorStop(1, '#1e093d');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle glowing moon / ultraviolet halo
+      const moonGrad = ctx.createRadialGradient(width * 0.78, height * 0.22, 8, width * 0.78, height * 0.22, 130);
+      moonGrad.addColorStop(0, 'rgba(224, 170, 255, 0.35)');
+      moonGrad.addColorStop(0.4, 'rgba(157, 78, 221, 0.12)');
+      moonGrad.addColorStop(1, 'rgba(157, 78, 221, 0)');
+      ctx.fillStyle = moonGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Apply Camera Zoom & Pan anchored at bottom-left
+      ctx.save();
+      ctx.translate(0, groundY);
+      ctx.scale(runtime.cameraZoom, runtime.cameraZoom);
+      ctx.translate(-runtime.cameraX, -groundY);
+
+      // 2. Parallax Far Buildings (0.25x scroll)
+      for (const b of buildingsFar) {
+        const bx = b.x + runtime.cameraX * 0.75;
+        if (bx + b.w < runtime.cameraX - 100 || bx > runtime.cameraX + width / runtime.cameraZoom + 100) continue;
+        ctx.fillStyle = b.hue;
+        ctx.fillRect(bx, groundY - b.h, b.w, b.h);
+      }
+
+      // 3. Parallax Near Buildings + Neon Rooftop Trim (0.55x scroll)
+      for (const b of buildingsNear) {
+        const bx = b.x + runtime.cameraX * 0.45;
+        if (bx + b.w < runtime.cameraX - 100 || bx > runtime.cameraX + width / runtime.cameraZoom + 100) continue;
+        ctx.fillStyle = '#0d041c';
+        ctx.fillRect(bx, groundY - b.h, b.w, b.h);
+        ctx.strokeStyle = 'rgba(157, 78, 221, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx, groundY - b.h, b.w, b.h);
+
+        if (b.neonStrip) {
+          ctx.fillStyle = b.stripColor;
+          ctx.fillRect(bx + 6, groundY - b.h + 6, b.w - 12, 3);
+        }
+      }
+
+      // 4. Distance Markers along the Midnight Sidewalk (Every 10m = 180px)
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      for (let m = 10; m <= 350; m += 10) {
+        const mx = STRIKE_X + m * 18;
+        if (mx < runtime.cameraX - 60 || mx > runtime.cameraX + width / runtime.cameraZoom + 60) continue;
+        ctx.strokeStyle = 'rgba(199, 125, 255, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(mx, groundY);
+        ctx.lineTo(mx, groundY + 14);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(199, 125, 255, 0.55)';
+        ctx.fillText(`${m}m`, mx, groundY + 28);
+      }
+
+      // 5. Obsidian Sidewalk Pavement
+      ctx.fillStyle = '#090414';
+      ctx.fillRect(runtime.cameraX - 200, groundY, width / runtime.cameraZoom + 600, 200);
+
+      // Glowing Violet Curb Line
+      ctx.strokeStyle = '#9d4edd';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#c77dff';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(runtime.cameraX - 200, groundY);
+      ctx.lineTo(runtime.cameraX + width / runtime.cameraZoom + 400, groundY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 6. Street Props (Hydrants, Cyber Bins, Benches, Hover-Cabs)
+      for (const prop of streetProps) {
+        if (prop.x + prop.w < runtime.cameraX - 80 || prop.x > runtime.cameraX + width / runtime.cameraZoom + 80) continue;
+        ctx.save();
+        const wobbleAngle = Math.sin(prop.wobble * 24) * prop.wobble * 0.22;
+        ctx.translate(prop.x + prop.w / 2, groundY);
+        ctx.rotate(wobbleAngle);
+
+        ctx.fillStyle = '#140826';
+        ctx.strokeStyle = prop.color;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = prop.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.roundRect(-prop.w / 2, -prop.h, prop.w, prop.h, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+      }
+
+      // 7. Black Hole Vortices
+      for (const bh of runtime.blackHoles) {
+        ctx.save();
+        ctx.translate(bh.x, bh.y);
+        ctx.rotate(bh.angle);
+        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 75);
+        grad.addColorStop(0, '#000000');
+        grad.addColorStop(0.45, 'rgba(157, 78, 221, 0.75)');
+        grad.addColorStop(1, 'rgba(157, 78, 221, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 75, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 1.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 8. SWEET-SPOT TIMING ZONE ON SIDEWALK
+      const sweetRadius = getStrikeZoneRadius();
+      const outerRadius = sweetRadius * 1.85;
+
+      // Outer timing zone
+      ctx.fillStyle = 'rgba(157, 78, 221, 0.12)';
+      ctx.fillRect(STRIKE_X - outerRadius, groundY - 6, outerRadius * 2, 12);
+
+      // Sweet-spot core
+      const zoneColor = runtime.megaPuntReady ? '#fde047' : '#c77dff';
+      ctx.fillStyle = runtime.megaPuntReady ? 'rgba(253, 224, 71, 0.35)' : 'rgba(199, 125, 255, 0.35)';
+      ctx.fillRect(STRIKE_X - sweetRadius, groundY - 8, sweetRadius * 2, 16);
+
+      ctx.strokeStyle = zoneColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(STRIKE_X - sweetRadius, groundY - 8, sweetRadius * 2, 16);
+
+      // 9. PLAYER TRIPPER CHARACTER (Sneaky Midnight Tripper with Extending Leg + Charge Aura)
+      drawPlayerTripper();
+
+      // 10. WALKING PEDESTRIANS
+      for (const ped of pedestrians) {
+        drawPedestrian(ped, sweetRadius);
+      }
+
+      // 11. FLYING VERLET RAGDOLLS
+      for (const rag of ragdolls) {
+        drawRagdoll(rag);
+      }
+
+      // 12. SHOCKWAVES, PARTICLES & FLOATING TEXTS
+      for (const sw of shockwaves) {
+        ctx.save();
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const pt of particles) {
+        ctx.save();
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.font = `900 ${ft.size}px "Inter", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+        ctx.fillStyle = ft.color;
+        ctx.shadowColor = '#000000';
+        ctx.shadowBlur = 8;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      ctx.restore(); // End world camera transform
+      ctx.restore(); // End screen shake
+    }
+
+    function drawPlayerTripper() {
+      const px = STRIKE_X - 24;
+      const py = groundY;
+      const kickExtend = runtime.tripAnimTimer > 0 ? Math.sin((runtime.tripAnimTimer / 0.28) * Math.PI) : 0;
+
+      ctx.save();
+
+      // Glowing Charge Aura Ring when holding down TRIP
+      if (runtime.isCharging) {
+        const chargePct = (runtime.chargePower - 1) / 2;
+        const ringR = 26 + chargePct * 38;
+        ctx.strokeStyle = chargePct > 0.75 ? '#fde047' : '#e879f9';
+        ctx.lineWidth = 3 + chargePct * 3;
+        ctx.shadowColor = chargePct > 0.75 ? '#fde047' : '#c77dff';
+        ctx.shadowBlur = 20;
+        ctx.beginPath();
+        ctx.arc(px + 14, py - 24, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.08, chargePct));
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = runtime.megaPuntReady ? '#fde047' : runtime.isCharging ? '#f0abfc' : '#e0aaff';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = runtime.megaPuntReady ? '#fde047' : '#9d4edd';
+      ctx.shadowBlur = 14;
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(px, py - 68, 9, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Hood/Cap visor
+      ctx.beginPath();
+      ctx.moveTo(px - 4, py - 73);
+      ctx.lineTo(px + 13, py - 71);
+      ctx.stroke();
+
+      // Torso (coils back while charging, snaps forward on trip)
+      const coilX = runtime.isCharging ? -(runtime.chargePower - 1) * 7 : 0;
+      const leanX = coilX - kickExtend * 8;
+      ctx.beginPath();
+      ctx.moveTo(px + leanX, py - 58);
+      ctx.lineTo(px, py - 32);
+      ctx.stroke();
+
+      // Standing Leg
+      ctx.beginPath();
+      ctx.moveTo(px, py - 32);
+      ctx.lineTo(px - 6, py);
+      ctx.stroke();
+
+      // Tripping Leg (Coils back when charging, snaps forward into Strike Zone!)
+      const footX = px + 8 + coilX * 0.8 + kickExtend * 42;
+      const footY = py - kickExtend * 11;
+      ctx.strokeStyle = runtime.megaPuntReady ? '#fde047' : '#c77dff';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(px, py - 32);
+      ctx.lineTo(footX, footY);
+      ctx.stroke();
+
+      // Glowing Sneaker Tip
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(footX, footY, 4 + kickExtend * 3 + (runtime.isCharging ? (runtime.chargePower - 1) * 2.5 : 0), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawPedestrian(ped, sweetRadius) {
+      const s = ped.scale;
+      const x = ped.x;
+      const y = ped.y;
+      const swing = Math.sin(ped.walkPhase) * 12 * s;
+      const inSweetSpot = Math.abs(x - STRIKE_X) <= sweetRadius;
+
+      ctx.save();
+      ctx.strokeStyle = inSweetSpot ? '#ffffff' : ped.cfg.color;
+      ctx.lineWidth = ped.type === 'heavy' ? 5.5 : 3.6;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = inSweetSpot ? '#ffffff' : ped.cfg.glow;
+      ctx.shadowBlur = inSweetSpot ? 18 : 10;
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(x, y - 74 * s, 8.5 * s, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // VIP Crown / Briefcase Accent
+      if (ped.type === 'vip') {
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(x - 14, y - 34, 12, 9);
+      }
+
+      // Torso
+      ctx.beginPath();
+      ctx.moveTo(x, y - 64 * s);
+      ctx.lineTo(x, y - 34 * s);
+      ctx.stroke();
+
+      // Arms
+      ctx.beginPath();
+      ctx.moveTo(x, y - 58 * s);
+      ctx.lineTo(x - swing * 0.8, y - 38 * s);
+      ctx.moveTo(x, y - 58 * s);
+      ctx.lineTo(x + swing * 0.8, y - 38 * s);
+      ctx.stroke();
+
+      // Legs
+      ctx.beginPath();
+      ctx.moveTo(x, y - 34 * s);
+      ctx.lineTo(x + swing, y);
+      ctx.moveTo(x, y - 34 * s);
+      ctx.lineTo(x - swing, y);
+      ctx.stroke();
+
+      // Target lock ring when entering sweet spot
+      if (inSweetSpot) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y - 40 * s, 36 * s, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawRagdoll(rag) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, rag.opacity);
+
+      // Draw neon motion trail
+      if (rag.trail.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(rag.trail[0].x, rag.trail[0].y);
+        for (let i = 1; i < rag.trail.length; i++) {
+          ctx.lineTo(rag.trail[i].x, rag.trail[i].y);
+        }
+        ctx.strokeStyle = rag.isPerfect ? 'rgba(199, 125, 255, 0.35)' : 'rgba(157, 78, 221, 0.2)';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = rag.cfg.color;
+      ctx.lineWidth = rag.type === 'heavy' ? 5.5 : 3.8;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = rag.cfg.glow;
+      ctx.shadowBlur = 14;
+
+      // Draw skeleton bones (skip structural cross-brace index 10)
+      for (let i = 0; i < 10; i++) {
+        const [i1, i2] = rag.bones[i];
+        const p1 = rag.pts[i1];
+        const p2 = rag.pts[i2];
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+
+      // Draw Head circle
+      const head = rag.pts[0];
+      ctx.fillStyle = '#07030e';
+      ctx.beginPath();
+      ctx.arc(head.x, head.y, 8.5 * rag.cfg.scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // --------------------------------------------------------------------------
+    // 11. UI BINDINGS, UPGRADES RENDERER & CONTROLS
+    // --------------------------------------------------------------------------
+    function updateChainHud() {
+      const barWrap = document.getElementById('chainBarWrap');
+      const barFill = document.getElementById('chainBarFill');
+      const timerTxt = document.getElementById('chainTimerText');
+
+      if (runtime.chainTimer > 0 && runtime.combo > 1) {
+        barWrap.classList.remove('hidden');
+        timerTxt.classList.remove('hidden');
+        timerTxt.textContent = `${runtime.chainTimer.toFixed(1)}s`;
+        barFill.style.width = `${Math.max(0, runtime.chainTimer * 100)}%`;
+      } else {
+        barWrap.classList.add('hidden');
+        timerTxt.classList.add('hidden');
+      }
+    }
+
+    function updateChargeHud() {
+      const pct = Math.min(100, ((runtime.chargePower - 1) / 2) * 100);
+      document.getElementById('chargeBarFill').style.width = `${pct}%`;
+      document.getElementById('chargeMultLabel').textContent = `${runtime.chargePower.toFixed(1)}x`;
+    }
+
+    function updateHud() {
+      document.getElementById('hudCash').textContent = saveData.cash.toLocaleString();
+      document.getElementById('hudBestDist').textContent = `${saveData.bestDistance.toFixed(1)}m`;
+      document.getElementById('hudScore').textContent = runtime.score.toLocaleString();
+      document.getElementById('hudCombo').textContent = `x${runtime.combo}`;
+
+      // Power-up Energy Meter & Free Token display
+      document.getElementById('powerEnergyFill').style.width = `${runtime.powerEnergy}%`;
+      document.getElementById('powerEnergyText').textContent = runtime.freePowerupToken ? '100% (FREE!)' : `${runtime.powerEnergy}%`;
+
+      document.getElementById('costShockwave').textContent = runtime.freePowerupToken ? 'FREE!' : `$${POWERUP_COSTS.shockwave}`;
+      document.getElementById('costBlackhole').textContent = runtime.freePowerupToken ? 'FREE!' : `$${POWERUP_COSTS.blackhole}`;
+      document.getElementById('costZeroG').textContent = runtime.freePowerupToken ? 'FREE!' : `$${POWERUP_COSTS.zerog}`;
+      document.getElementById('costMegapunt').textContent = runtime.freePowerupToken ? 'FREE!' : `$${POWERUP_COSTS.megapunt}`;
+
+      updateChainHud();
+
+      if (runtime.lastLaunchMeters > 0) {
+        document.getElementById('lastLaunchBadge').classList.remove('hidden');
+        document.getElementById('hudLastLaunch').textContent = `${runtime.lastLaunchMeters.toFixed(1)}m`;
+      }
+
+      // Update Active Effect Badges
+      const effectsBox = document.getElementById('activeEffectsHud');
+      effectsBox.innerHTML = '';
+      if (runtime.zeroGTimer > 0) {
+        effectsBox.innerHTML += `<div class="px-2.5 py-1 rounded-lg bg-cyan-950/90 border border-cyan-400/50 text-[11px] font-bold text-cyan-200">🪐 Zero-G: ${runtime.zeroGTimer.toFixed(1)}s</div>`;
+      }
+      if (runtime.megaPuntReady) {
+        effectsBox.innerHTML += `<div class="px-2.5 py-1 rounded-lg bg-amber-950/90 border border-amber-400/60 text-[11px] font-bold text-amber-200 animate-pulse">🚀 ORBITAL PUNT CHARGED</div>`;
+      }
+    }
+
+    function renderUpgradesList() {
+      const list = document.getElementById('upgradesList');
+      list.innerHTML = '';
+
+      UPGRADE_CONFIGS.forEach(cfg => {
+        const lvl = saveData.upgrades[cfg.id];
+        const isMax = lvl >= 10;
+        const cost = getUpgradeCost(cfg, lvl);
+        const canAfford = !isMax && saveData.cash >= cost;
+
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-[#140926] border border-purple-500/25 flex flex-col gap-2';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">${cfg.icon}</span>
+              <div>
+                <div class="text-xs font-extrabold text-white">${cfg.name}</div>
+                <div class="text-[10px] text-purple-300/75 leading-tight">${cfg.desc}</div>
+              </div>
+            </div>
+            <span class="font-mono-tech text-[11px] font-black px-2 py-0.5 rounded bg-purple-900/60 text-purple-200 shrink-0">
+              Lv.${lvl}/10
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div class="flex-1 h-1.5 bg-[#080312] rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-400" style="width: ${lvl * 10}%"></div>
+            </div>
+            <button
+              onclick="buyUpgrade('${cfg.id}')"
+              ${!canAfford ? 'disabled' : ''}
+              class="px-3 py-1.5 rounded-lg font-mono-tech text-xs font-extrabold transition ${
+                isMax
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 cursor-default'
+                  : canAfford
+                  ? 'bg-purple-600 hover:bg-purple-500 text-white shadow-[0_0_12px_rgba(157,78,221,0.5)] cursor-pointer'
+                  : 'bg-[#1e1035] text-purple-500/60 cursor-not-allowed'
+              }"
+            >
+              ${isMax ? 'MAXED' : `$${cost.toLocaleString()}`}
+            </button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function buyUpgrade(id) {
+      sfx.init();
+      const cfg = UPGRADE_CONFIGS.find(u => u.id === id);
+      if (!cfg) return;
+      const lvl = saveData.upgrades[id];
+      if (lvl >= 10) return;
+
+      const cost = getUpgradeCost(cfg, lvl);
+      if (saveData.cash < cost) {
+        sfx.playWhiff();
+        showToast('Not enough Zavx Cash!');
+        return;
+      }
+
+      saveData.cash -= cost;
+      saveData.upgrades[id] = lvl + 1;
+      persistSave();
+      sfx.playCash();
+      updateHud();
+      renderUpgradesList();
+      showToast(`${cfg.name} upgraded to Lv.${lvl + 1}!`);
+    }
+
+    // Mode Switching (1P Endless vs 1P + CPU Rival)
+    document.getElementById('modeEndlessBtn').addEventListener('click', () => {
+      runtime.mode = 'endless';
+      runtime.sprintActive = false;
+      document.getElementById('cpuRivalBar').classList.add('hidden');
+      document.getElementById('modeEndlessBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-purple-600 text-white shadow-[0_0_12px_rgba(157,78,221,0.6)]';
+      document.getElementById('modeCpuBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-purple-300 hover:text-white';
+      showToast('Switched to 1P Endless Streak');
+    });
+
+    document.getElementById('modeCpuBtn').addEventListener('click', () => {
+      runtime.mode = 'cpu';
+      document.getElementById('cpuRivalBar').classList.remove('hidden');
+      document.getElementById('modeCpuBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-fuchsia-600 text-white shadow-[0_0_12px_rgba(217,70,239,0.6)]';
+      document.getElementById('modeEndlessBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-purple-300 hover:text-white';
+      startCpuSprint();
+    });
+
+    document.getElementById('cpuDifficulty').addEventListener('change', (e) => {
+      const label = e.target.options[e.target.selectedIndex].text.replace('CPU: ', '');
+      document.getElementById('cpuNameLabel').textContent = label;
+      startCpuSprint();
+    });
+
+    document.getElementById('restartSprintBtn').addEventListener('click', startCpuSprint);
+    document.getElementById('modalPlayAgainBtn').addEventListener('click', startCpuSprint);
+
+    // Hold-to-Charge Input Listeners (Button, Canvas Pointer Hold, Spacebar Hold & Hotkeys 1-4)
+    const tripBtnEl = document.getElementById('tripBtn');
+
+    tripBtnEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      startChargingTrip();
+    });
+
+    canvasWrapper.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startChargingTrip();
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (runtime.isCharging) {
+        releaseAndTriggerTrip();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      // Don't hijack keys when typing in Owner Admin passkey box
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) startChargingTrip();
+      } else if (e.key === '1') {
+        activatePowerup('shockwave');
+      } else if (e.key === '2') {
+        activatePowerup('blackhole');
+      } else if (e.key === '3') {
+        activatePowerup('zerog');
+      } else if (e.key === '4') {
+        activatePowerup('megapunt');
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && runtime.isCharging) {
+        e.preventDefault();
+        releaseAndTriggerTrip();
+      }
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => sfx.toggleMute());
+
+    // --------------------------------------------------------------------------
+    // 12. OWNER ADMIN PANEL ("Zizou1")
+    // --------------------------------------------------------------------------
+    const adminModal = document.getElementById('adminModal');
+    document.getElementById('adminOpenBtn').addEventListener('click', () => {
+      adminModal.classList.remove('hidden');
+      adminModal.classList.add('flex');
+      document.getElementById('adminKeyInput').focus();
+    });
+
+    document.getElementById('adminCloseBtn').addEventListener('click', () => {
+      adminModal.classList.add('hidden');
+      adminModal.classList.remove('flex');
+    });
+
+    document.getElementById('adminUnlockBtn').addEventListener('click', () => {
+      const val = document.getElementById('adminKeyInput').value.trim();
+      if (val === 'Zizou1') {
+        document.getElementById('adminAuthSection').classList.add('hidden');
+        document.getElementById('adminControlsSection').classList.remove('hidden');
+        document.getElementById('adminControlsSection').classList.add('flex');
+        sfx.playCash();
+        showToast('Owner Controls Unlocked');
+      } else {
+        sfx.playWhiff();
+        showToast('Invalid Owner Key');
+      }
+    });
+
+    function adminAddCash() {
+      saveData.cash += 10000;
+      persistSave();
+      updateHud();
+      renderUpgradesList();
+      sfx.playCash();
+      showToast('+$10,000 Zavx Cash Added');
+    }
+
+    function adminMaxUpgrades() {
+      saveData.upgrades.force = 10;
+      saveData.upgrades.window = 10;
+      saveData.upgrades.bounce = 10;
+      saveData.upgrades.multiplier = 10;
+      persistSave();
+      renderUpgradesList();
+      sfx.playPowerup();
+      showToast('All Physics Upgrades Maxed (Lv.10)');
+    }
+
+    function adminSpawnChaos() {
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => spawnPedestrian('vip'), i * 260);
+      }
+      showToast('Golden VIP Wave Incoming!');
+    }
+
+    function adminResetSave() {
+      saveData = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      persistSave();
+      runtime.score = 0;
+      runtime.combo = 1;
+      runtime.lastLaunchMeters = 0;
+      updateHud();
+      renderUpgradesList();
+      showToast('Local Save Data Reset');
+    }
+
+    // --------------------------------------------------------------------------
+    // 13. MAIN ANIMATION LOOP BOOTSTRAP
+    // --------------------------------------------------------------------------
+    let lastTimestamp = 0;
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      updatePhysics(dt);
+      if (runtime.zeroGTimer > 0 || runtime.megaPuntReady) {
+        updateHud();
+      }
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      generateCityscape();
+      updateHud();
+      renderUpgradesList();
+      spawnPedestrian('walker');
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
